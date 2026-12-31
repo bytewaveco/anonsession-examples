@@ -9,6 +9,10 @@ Official showcase templates for [AnonSession](https://anonsession.com) — anony
 | **TanStack Start** | [`tanstack-start/`](tanstack-start/) | Full-stack Vite + React server routes | `npx degit bytewaveco/anonsession-examples/tanstack-start my-app` |
 | **Vite + React SPA + API Backend** | [`vite-react/`](vite-react/) | Decoupled SPA (`:5173`) + Node API (`:3001`) | `npx degit bytewaveco/anonsession-examples/vite-react my-app` |
 | **Hono on Cloudflare Workers** | [`hono-cloudflare/`](hono-cloudflare/) | [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/bytewaveco/anonsession-examples/tree/main/hono-cloudflare) | `npx degit bytewaveco/anonsession-examples/hono-cloudflare my-app` |
+| **SvelteKit** | [`sveltekit/`](sveltekit/) | SvelteKit 3 server routes on Node | `npx degit bytewaveco/anonsession-examples/sveltekit my-app` |
+| **Astro** | [`astro/`](astro/) | Astro server routes, no UI framework | `npx degit bytewaveco/anonsession-examples/astro my-app` |
+| **Expo (iOS, Android, web)** | [`expo/`](expo/) | Expo Router API routes + SecureStore | `npx degit bytewaveco/anonsession-examples/expo my-app` |
+| **AI SDK chat** | [`ai-sdk/`](ai-sdk/) | Next.js 16 + AI SDK 7, chats kept after sign-up | `npx degit bytewaveco/anonsession-examples/ai-sdk my-app` |
 | **Python FastAPI** | [`fastapi/`](fastapi/) | Async Python SDK (`anonsession` PyPI) | `npx degit bytewaveco/anonsession-examples/fastapi my-app` |
 
 ## Links

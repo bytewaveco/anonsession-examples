@@ -1,7 +1,7 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
-  "projectTitle": "AnonSession Examples",
-  "description": "Official framework showcase apps for AnonSession (Anon Session) guest sessions, local JWKS verification, account claims, onPromote/onMerge data transfers, and webhook verification (Next.js App Router, Nuxt 4, TanStack Start, Vite + React SPA + API, Hono on Cloudflare Workers, Python FastAPI).",
+  "projectTitle": "AnonSession (Anon Session) Examples",
+  "description": "Starter apps for anonymous authentication and guest sessions with AnonSession (Anon Session). Let guest users start before sign-up, then link the anonymous user to a full account and keep their data. Covers Next.js, Nuxt, SvelteKit, Astro, Expo and React Native, TanStack Start, Vite and React, Hono on Cloudflare Workers, FastAPI and AI SDK chat.",
   "branch": "main",
   "folders": [],
   "excludeFolders": [
@@ -10,7 +10,11 @@
     "**/.nuxt/**",
     "**/.output/**",
     "**/.venv/**",
-    "**/dist/**"
+    "**/dist/**",
+    "**/.svelte-kit/**",
+    "**/.astro/**",
+    "**/.expo/**",
+    "**/build/**"
   ],
   "excludeFiles": [
     "LICENSE"
