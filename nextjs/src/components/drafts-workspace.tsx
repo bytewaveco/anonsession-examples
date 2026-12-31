@@ -122,6 +122,8 @@ export function DraftsWorkspace() {
     setError("");
     await fetch("/api/demo-auth", { method: "DELETE" });
     setAccount(null);
+    // The client stops after a claim. Reset it to start a new guest.
+    await getGuestClient().reset();
     await getGuestClient().ensureSession();
     await refresh(false);
     setStatus("Signed out — started a fresh guest session");
