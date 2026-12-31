@@ -1,0 +1,9 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "AnonSession Examples",
+  "description": "Official framework showcase apps for AnonSession guest sessions, local JWKS verification, account claims, onPromote/onMerge data transfers, and webhook verification (Next.js App Router, Nuxt 4 / Cloudflare Workers).",
+  "branch": "main",
+  "folders": [],
+  "excludeFolders": ["**/node_modules/**", "**/.next/**", "**/.nuxt/**", "**/.output/**"],
+  "excludeFiles": ["LICENSE"]
+}
