@@ -1,9 +1,18 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "AnonSession Examples",
-  "description": "Official framework showcase apps for AnonSession guest sessions, local JWKS verification, account claims, onPromote/onMerge data transfers, and webhook verification (Next.js App Router, Nuxt 4, TanStack Start, Vite + React SPA + API, Hono on Cloudflare Workers, Python FastAPI).",
+  "description": "Official framework showcase apps for AnonSession (Anon Session) guest sessions, local JWKS verification, account claims, onPromote/onMerge data transfers, and webhook verification (Next.js App Router, Nuxt 4, TanStack Start, Vite + React SPA + API, Hono on Cloudflare Workers, Python FastAPI).",
   "branch": "main",
   "folders": [],
-  "excludeFolders": ["**/node_modules/**", "**/.next/**", "**/.nuxt/**", "**/.output/**", "**/.venv/**", "**/dist/**"],
-  "excludeFiles": ["LICENSE"]
+  "excludeFolders": [
+    "**/node_modules/**",
+    "**/.next/**",
+    "**/.nuxt/**",
+    "**/.output/**",
+    "**/.venv/**",
+    "**/dist/**"
+  ],
+  "excludeFiles": [
+    "LICENSE"
+  ]
 }
