@@ -1,0 +1,10 @@
+[project]
+name = "anonsession-example-fastapi"
+version = "0.1.0"
+description = "FastAPI showcase with AnonSession guest sessions, local JWKS verification, claims, and webhooks"
+requires-python = ">=3.10"
+dependencies = [
+    "anonsession>=0.3.2",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.34.0",
+]

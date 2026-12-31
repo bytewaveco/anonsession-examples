@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.next/
+.nuxt/
+.output/
+.wrangler/
+.venv/
+__pycache__/
+*.tsbuildinfo
+.env
+.env.local
+.dev.vars
