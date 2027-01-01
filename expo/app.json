@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "AnonSession Expo",
+    "slug": "anonsession-expo",
+    "version": "0.1.0",
+    "scheme": "anonsession-expo",
+    "web": { "output": "server" },
+    "plugins": ["expo-router", "expo-secure-store"]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "anonsession-example-sveltekit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
+  },
+  "dependencies": {
+    "anonsession": "^0.3.2"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-node": "^6.0.9",
+    "@sveltejs/kit": "^3.7.0",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@types/node": "^22.10.0",
+    "svelte": "^5.64.0",
+    "svelte-check": "^4.8.0",
+    "typescript": "^6.0.0",
+    "vite": "^8.4.0"
+  }
+}

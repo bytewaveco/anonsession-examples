@@ -121,6 +121,8 @@ function Home() {
     setError("");
     await fetch("/api/demo-auth", { method: "DELETE" });
     setAccount(null);
+    // The client stops after a claim, so start a new guest. Keep one that wasn't claimed.
+    if (getGuestClient().isClaimed()) await getGuestClient().reset();
     await getGuestClient().ensureSession();
     await refresh(false);
     setStatus("Signed out — started a fresh guest session");

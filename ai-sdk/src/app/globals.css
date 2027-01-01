@@ -1,0 +1,37 @@
+main {
+  max-width: 680px;
+  margin: 40px auto;
+  padding: 0 20px;
+  font-family: system-ui, sans-serif;
+}
+form {
+  display: flex;
+  gap: 8px;
+  margin: 20px 0;
+}
+input {
+  flex: 1;
+  min-width: 0;
+}
+input,
+button {
+  padding: 10px 14px;
+  font: inherit;
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+section {
+  padding: 0 16px;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+section p {
+  white-space: pre-wrap;
+}
+[role="alert"] {
+  color: #b91c1c;
+}

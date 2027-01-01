@@ -1,0 +1,182 @@
+---
+import { getSignedInAccount } from "../lib/auth";
+
+const account = getSignedInAccount(Astro.cookies);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AnonSession + Astro</title>
+  </head>
+  <body data-user={account?.userId}>
+    <main>
+      <h1>AnonSession + Astro</h1>
+      <p>Save a draft as a guest, then sign in and keep it.</p>
+
+      <section>
+        <p id="status" role="status">Starting a session…</p>
+        <p>Owner: <code id="owner">…</code></p>
+        <p id="error" role="alert"></p>
+      </section>
+
+      <form id="save">
+        <input id="title" aria-label="Draft title" placeholder="Write a draft" required />
+        <button>Save draft</button>
+      </form>
+
+      <section>
+        <h2>Drafts</h2>
+        <ul id="drafts"></ul>
+      </section>
+
+      <form id="sign-in" hidden={!!account}>
+        <input id="handle" aria-label="Demo name" value="alice" required />
+        <button>Sign in and keep drafts</button>
+      </form>
+      <button id="sign-out" hidden={!account}>Sign out</button>
+    </main>
+  </body>
+</html>
+
+<script>
+  import { claimGuestSession, getGuestClient } from "../lib/guest";
+  import type { Actor, Draft } from "../lib/types";
+
+  const find = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  let user = document.body.dataset.user;
+
+  // Send the guest token only while signed out.
+  async function authHeaders(): Promise<Record<string, string>> {
+    if (user) return {};
+    return { Authorization: "Bearer " + (await getGuestClient().getAccessToken()) };
+  }
+
+  async function refresh() {
+    const response = await fetch("/api/drafts", { headers: await authHeaders() });
+    if (!response.ok) throw new Error(`Could not load drafts (${response.status})`);
+    const { actor, drafts } = (await response.json()) as { actor: Actor; drafts: Draft[] };
+    find("owner").textContent = `${actor.principalId} (${actor.kind})`;
+    find("drafts").replaceChildren(
+      ...(drafts.length ? drafts.map((draft) => draft.title) : ["No drafts yet."]).map((text) => {
+        const item = document.createElement("li");
+        item.textContent = text;
+        return item;
+      }),
+    );
+  }
+
+  async function endDemoSession() {
+    const response = await fetch("/api/demo-auth", { method: "DELETE" });
+    if (!response.ok) throw new Error("Could not sign out. Try again.");
+  }
+
+  // Hide the previous owner's drafts, even if loading the next ones fails.
+  function switchTo(next: string | undefined, note = "") {
+    user = next;
+    find("sign-in").hidden = Boolean(user);
+    find("sign-out").hidden = !user;
+    find("status").textContent = (user ? `Signed in as ${user}` : "Browsing as a guest") + note;
+    find("owner").textContent = "…";
+    find("drafts").replaceChildren();
+  }
+
+  function setBusy(busy: boolean) {
+    for (const button of document.querySelectorAll("button")) button.disabled = busy;
+  }
+
+  async function run(action: () => Promise<void>) {
+    find("error").textContent = "";
+    setBusy(true);
+    try {
+      await action();
+    } catch (cause) {
+      find("error").textContent = cause instanceof Error ? cause.message : "Something went wrong";
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  find("save").addEventListener("submit", (event) => {
+    event.preventDefault();
+    void run(async () => {
+      const input = find<HTMLInputElement>("title");
+      const title = input.value;
+      const response = await fetch("/api/drafts", {
+        method: "POST",
+        headers: { ...(await authHeaders()), "Content-Type": "application/json" },
+        body: JSON.stringify({ title }),
+      });
+      if (!response.ok) throw new Error("Could not save the draft");
+      if (input.value === title) input.value = "";
+      await refresh();
+    });
+  });
+
+  find("sign-in").addEventListener("submit", (event) => {
+    event.preventDefault();
+    void run(async () => {
+      const response = await fetch("/api/demo-auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: find<HTMLInputElement>("handle").value }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      const claim = await claimGuestSession().catch(async (cause) => {
+        // Stay a guest, so signing in again retries the claim.
+        await endDemoSession();
+        throw cause;
+      });
+      switchTo(result.account.userId, claim ? ` (guest ${claim.outcome})` : "");
+      await refresh();
+    });
+  });
+
+  find("sign-out").addEventListener("click", () => {
+    void run(async () => {
+      await endDemoSession();
+      // The client stops after a claim, so start a new guest. Keep one that wasn't claimed.
+      if (getGuestClient().isClaimed()) await getGuestClient().reset();
+      switchTo(undefined);
+      await refresh();
+    });
+  });
+
+  switchTo(user);
+  void run(refresh);
+</script>
+
+<style>
+  main {
+    max-width: 680px;
+    margin: 40px auto;
+    padding: 0 20px;
+    font-family: system-ui, sans-serif;
+  }
+  form:not([hidden]) {
+    display: flex;
+    gap: 8px;
+    margin: 20px 0;
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+  }
+  input,
+  button {
+    padding: 10px 14px;
+    font: inherit;
+  }
+  section {
+    padding: 0 16px;
+    border: 1px solid #d1d5db;
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+  }
+  [role="alert"] {
+    color: #b91c1c;
+  }
+</style>

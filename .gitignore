@@ -3,6 +3,10 @@ dist/
 .next/
 .nuxt/
 .output/
+.svelte-kit/
+.astro/
+.expo/
+build/
 .wrangler/
 .venv/
 __pycache__/
