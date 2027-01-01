@@ -9,7 +9,7 @@ import {
 } from "ai";
 import { getAnonServer } from "@/lib/anon";
 import { getSignedInAccount } from "@/lib/auth";
-import { countUserMessages, createChat, getChat, saveMessages } from "@/lib/store";
+import { addMessage, countUserMessages, createChat, getChat } from "@/lib/store";
 
 const MODEL = "anthropic/claude-sonnet-5.6";
 const GUEST_MESSAGE_LIMIT = 5;
@@ -37,13 +37,14 @@ export async function POST(request: Request) {
 
   const chat = existing ?? createChat(body.id, actor.principalId);
   const message: UIMessage = { id: generateId(), role: "user", parts: [{ type: "text", text }] };
-  const messages = [...chat.messages, message];
-  saveMessages(chat.id, messages);
+  addMessage(chat.id, message);
+  const messages = [...chat.messages];
 
   const result = streamText({
     model: MODEL,
     instructions: "You are a helpful assistant. Keep answers short.",
     messages: await convertToModelMessages(messages),
+    maxOutputTokens: 2000,
   });
 
   return createUIMessageStreamResponse({
@@ -51,7 +52,12 @@ export async function POST(request: Request) {
       stream: result.stream,
       originalMessages: messages,
       generateMessageId: generateId,
-      onEnd: ({ messages: finished }) => saveMessages(chat.id, finished),
+      onEnd: ({ responseMessage }) => {
+        // A failed request ends with an empty reply. Don't save it.
+        if (responseMessage.parts.some((part) => part.type === "text" && part.text)) {
+          addMessage(chat.id, responseMessage);
+        }
+      },
     }),
     // Finish and save the reply even if the browser disconnects.
     consumeSseStream: consumeStream,

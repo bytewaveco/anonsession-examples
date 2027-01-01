@@ -29,10 +29,11 @@ export async function claimGuestSession(): Promise<{ outcome: string } | null> {
     });
     if (response.ok) {
       const claim = (await response.json()) as { outcome: string };
-      // Clears the stored guest credentials.
-      await guest.pollHandoff(handoff);
+      // Clears the stored guest credentials. The claim is done, so clear them even if this fails.
+      await guest.pollHandoff(handoff).catch(() => guest.reset());
       return claim;
     }
+    if (response.status < 500 && response.status !== 429) break;
     await new Promise((done) => setTimeout(done, 500 * 2 ** attempt));
   }
   throw new Error("Could not claim the guest session");

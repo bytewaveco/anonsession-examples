@@ -11,7 +11,7 @@ export const anon = createAnonSession({
   baseUrl: PUBLIC_ANONSESSION_URL,
   projectId: ANONSESSION_PROJECT_ID,
   secretKey: ANONSESSION_SECRET_KEY,
-  webhookSecret: ANONSESSION_WEBHOOK_SECRET || undefined,
+  webhookSecret: ANONSESSION_WEBHOOK_SECRET,
   // First claim: move rows saved under the provider's user ID.
   onPromote: ({ userId, principalId }) => moveOwner(userId, principalId),
   // Returning account: move the guest's rows to the existing account.

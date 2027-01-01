@@ -11,12 +11,10 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
   const account = getSignedInAccount(cookies);
   if (!account) return json({ error: "Sign in required" }, { status: 401 });
   const body = (await request.json().catch(() => null)) as { claimCode?: unknown } | null;
-  if (typeof body?.claimCode !== "string") {
+  const claimCode = typeof body?.claimCode === "string" ? body.claimCode.trim() : "";
+  if (!claimCode) {
     return json({ error: "claimCode is required" }, { status: 400 });
   }
-  const { outcome, principalId } = await anon.claim(null, {
-    ...account,
-    claimCode: body.claimCode,
-  });
+  const { outcome, principalId } = await anon.claim(null, { ...account, claimCode });
   return json({ outcome, principalId });
 };

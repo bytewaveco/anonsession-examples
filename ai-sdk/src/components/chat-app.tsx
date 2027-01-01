@@ -29,13 +29,17 @@ export function ChatApp() {
   const [handle, setHandle] = useState("alice");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   async function run(action: () => Promise<void>) {
     setError("");
+    setBusy(true);
     try {
       await action();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Something went wrong");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -58,7 +62,11 @@ export function ChatApp() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
-      const claim = await claimGuestSession();
+      const claim = await claimGuestSession().catch(async (cause) => {
+        // Stay a guest, so signing in again retries the claim.
+        await fetch("/api/demo-auth", { method: "DELETE" });
+        throw cause;
+      });
       setData(await load(true));
       setNote(claim ? `Guest ${claim.outcome}` : "");
     });
@@ -101,7 +109,10 @@ export function ChatApp() {
             aria-current={chat.id === chatId}
             onClick={() => setChatId(chat.id)}
           >
-            {chat.messages[0]?.parts.map((part) => (part.type === "text" ? part.text : "")).join("")}
+            {chat.messages[0]?.parts
+              .map((part) => (part.type === "text" ? part.text : ""))
+              .join("")
+              .slice(0, 48)}
           </button>
         ))}
         <button onClick={() => setChatId(crypto.randomUUID())}>New chat</button>
@@ -111,12 +122,13 @@ export function ChatApp() {
         key={chatId}
         id={chatId}
         initialMessages={chats.find((chat) => chat.id === chatId)?.messages ?? []}
+        disabled={busy}
         getHeaders={() => authHeaders(Boolean(account))}
         onSaved={() => run(async () => setData(await load(Boolean(account))))}
       />
 
       {account ? (
-        <button onClick={signOut}>Sign out</button>
+        <button onClick={signOut} disabled={busy}>Sign out</button>
       ) : (
         <form onSubmit={signIn}>
           <input
@@ -125,7 +137,7 @@ export function ChatApp() {
             onChange={(event) => setHandle(event.target.value)}
             required
           />
-          <button>Sign in and keep chats</button>
+          <button disabled={busy}>Sign in and keep chats</button>
         </form>
       )}
     </main>

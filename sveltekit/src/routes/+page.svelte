@@ -10,6 +10,7 @@
   let handle = $state("alice");
   let status = $state("Starting a session…");
   let error = $state("");
+  let busy = $state(true);
 
   // Send the guest token only while signed out.
   async function authHeaders(): Promise<Record<string, string>> {
@@ -25,10 +26,13 @@
 
   async function run(action: () => Promise<void>) {
     error = "";
+    busy = true;
     try {
       await action();
     } catch (cause) {
       error = cause instanceof Error ? cause.message : "Something went wrong";
+    } finally {
+      busy = false;
     }
   }
 
@@ -61,10 +65,14 @@
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
+      const claim = await claimGuestSession().catch(async (cause) => {
+        // Stay a guest, so signing in again retries the claim.
+        await fetch("/api/demo-auth", { method: "DELETE" });
+        throw cause;
+      });
       account = result.account;
-      const claim = await claimGuestSession();
       await refresh();
-      status = `Signed in as ${handle}` + (claim ? ` (guest ${claim.outcome})` : "");
+      status = `Signed in as ${result.account.userId}` + (claim ? ` (guest ${claim.outcome})` : "");
     });
 
   const signOut = () =>
@@ -94,7 +102,7 @@
 
   <form onsubmit={(event) => (event.preventDefault(), saveDraft())}>
     <input bind:value={title} aria-label="Draft title" placeholder="Write a draft" required />
-    <button>Save draft</button>
+    <button disabled={busy}>Save draft</button>
   </form>
 
   <section>
@@ -105,11 +113,11 @@
   </section>
 
   {#if account}
-    <button onclick={signOut}>Sign out</button>
+    <button onclick={signOut} disabled={busy}>Sign out</button>
   {:else}
     <form onsubmit={(event) => (event.preventDefault(), signIn())}>
       <input bind:value={handle} aria-label="Demo name" required />
-      <button>Sign in and keep drafts</button>
+      <button disabled={busy}>Sign in and keep drafts</button>
     </form>
   {/if}
 </main>

@@ -71,12 +71,19 @@ const account = getSignedInAccount(Astro.cookies);
     find("status").textContent = status;
   }
 
+  function setBusy(busy: boolean) {
+    for (const button of document.querySelectorAll("button")) button.disabled = busy;
+  }
+
   async function run(action: () => Promise<void>) {
     find("error").textContent = "";
+    setBusy(true);
     try {
       await action();
     } catch (cause) {
       find("error").textContent = cause instanceof Error ? cause.message : "Something went wrong";
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -109,8 +116,12 @@ const account = getSignedInAccount(Astro.cookies);
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
+      const claim = await claimGuestSession().catch(async (cause) => {
+        // Stay a guest, so signing in again retries the claim.
+        await fetch("/api/demo-auth", { method: "DELETE" });
+        throw cause;
+      });
       user = result.account.userId;
-      const claim = await claimGuestSession();
       await refresh(currentStatus() + (claim ? ` (guest ${claim.outcome})` : ""));
     });
   });

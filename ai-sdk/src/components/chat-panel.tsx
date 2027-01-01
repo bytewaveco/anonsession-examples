@@ -7,11 +7,12 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 interface Props {
   id: string;
   initialMessages: UIMessage[];
+  disabled: boolean;
   getHeaders: () => Promise<Record<string, string>>;
   onSaved: () => void;
 }
 
-export function ChatPanel({ id, initialMessages, getHeaders, onSaved }: Props) {
+export function ChatPanel({ id, initialMessages, disabled, getHeaders, onSaved }: Props) {
   const [input, setInput] = useState("");
   // useChat keeps its first transport, so read the latest callbacks through a ref.
   const latest = useRef({ getHeaders, onSaved });
@@ -42,7 +43,7 @@ export function ChatPanel({ id, initialMessages, getHeaders, onSaved }: Props) {
     transport,
     onFinish: () => latest.current.onSaved(),
   });
-  const busy = status === "submitted" || status === "streaming";
+  const busy = disabled || status === "submitted" || status === "streaming";
 
   function submit(event: FormEvent) {
     event.preventDefault();

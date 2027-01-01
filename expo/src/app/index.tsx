@@ -25,14 +25,18 @@ export default function HomeScreen() {
   const [handle, setHandle] = useState("alice");
   const [status, setStatus] = useState("Starting a session…");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(true);
 
   async function run(action: () => Promise<void>) {
     Keyboard.dismiss();
     setError("");
+    setBusy(true);
     try {
       await action();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Something went wrong");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -109,7 +113,7 @@ export default function HomeScreen() {
         onChangeText={setTitle}
         style={styles.input}
       />
-      <Button label="Save draft" onPress={save} disabled={!title.trim()} />
+      <Button label="Save draft" onPress={save} disabled={busy || !title.trim()} />
 
       <View style={styles.card}>
         <Text role="heading" style={styles.heading}>
@@ -123,7 +127,7 @@ export default function HomeScreen() {
       </View>
 
       {user ? (
-        <Button label="Sign out" onPress={signOut} />
+        <Button label="Sign out" onPress={signOut} disabled={busy} />
       ) : (
         <>
           <TextInput
@@ -134,7 +138,7 @@ export default function HomeScreen() {
             onChangeText={setHandle}
             style={styles.input}
           />
-          <Button label="Sign in and keep drafts" onPress={signIn} />
+          <Button label="Sign in and keep drafts" onPress={signIn} disabled={busy} />
         </>
       )}
     </ScrollView>

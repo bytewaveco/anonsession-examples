@@ -1,7 +1,9 @@
 import * as ExpoCrypto from "expo-crypto";
+import { Platform } from "react-native";
 
 // The AnonSession client uses Web Crypto. React Native has none, so expo-crypto supplies it.
-if (!globalThis.crypto?.subtle) {
+// On the web, expo-crypto calls the browser's own crypto, so leave that in place.
+if (Platform.OS !== "web" && !globalThis.crypto?.subtle) {
   Object.defineProperty(globalThis, "crypto", {
     configurable: true,
     value: {

@@ -21,9 +21,9 @@ export function createChat(id: string, ownerId: string): Chat {
 }
 
 // Saves by chat ID, so a reply that finishes after a claim stays with the new owner.
-export function saveMessages(id: string, messages: UIMessage[]): void {
-  const chat = chats.get(id);
-  if (chat) chat.messages = messages;
+// Appends, so two replies at once can't erase each other.
+export function addMessage(id: string, message: UIMessage): void {
+  chats.get(id)?.messages.push(message);
 }
 
 export function countUserMessages(ownerId: string): number {
