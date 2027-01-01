@@ -24,6 +24,19 @@
     ({ actor, drafts } = await response.json());
   }
 
+  async function endDemoSession() {
+    const response = await fetch("/api/demo-auth", { method: "DELETE" });
+    if (!response.ok) throw new Error("Could not sign out. Try again.");
+  }
+
+  // Hide the previous owner's drafts, even if loading the next ones fails.
+  function switchTo(next: Account | null) {
+    account = next;
+    actor = null;
+    drafts = [];
+    status = next ? `Signed in as ${next.userId}` : "Browsing as a guest";
+  }
+
   async function run(action: () => Promise<void>) {
     error = "";
     busy = true;
@@ -38,21 +51,21 @@
 
   onMount(() =>
     run(async () => {
-      ({ account } = await (await fetch("/api/demo-auth")).json());
+      switchTo((await (await fetch("/api/demo-auth")).json()).account);
       await refresh();
-      status = account ? `Signed in as ${account.userId}` : "Browsing as a guest";
     }),
   );
 
   const saveDraft = () =>
     run(async () => {
+      const submitted = title;
       const response = await fetch("/api/drafts", {
         method: "POST",
         headers: { ...(await authHeaders()), "Content-Type": "application/json" },
-        body: JSON.stringify({ title }),
+        body: JSON.stringify({ title: submitted }),
       });
       if (!response.ok) throw new Error("Could not save the draft");
-      title = "";
+      if (title === submitted) title = "";
       await refresh();
     });
 
@@ -67,22 +80,21 @@
       if (!response.ok) throw new Error(result.error);
       const claim = await claimGuestSession().catch(async (cause) => {
         // Stay a guest, so signing in again retries the claim.
-        await fetch("/api/demo-auth", { method: "DELETE" });
+        await endDemoSession();
         throw cause;
       });
-      account = result.account;
+      switchTo(result.account);
+      if (claim) status += ` (guest ${claim.outcome})`;
       await refresh();
-      status = `Signed in as ${result.account.userId}` + (claim ? ` (guest ${claim.outcome})` : "");
     });
 
   const signOut = () =>
     run(async () => {
-      await fetch("/api/demo-auth", { method: "DELETE" });
-      // The client stops after a claim. Reset it to start a new guest.
-      await getGuestClient().reset();
-      account = null;
+      await endDemoSession();
+      // The client stops after a claim, so start a new guest. Keep one that wasn't claimed.
+      if (getGuestClient().isClaimed()) await getGuestClient().reset();
+      switchTo(null);
       await refresh();
-      status = "Signed out. This is a new guest.";
     });
 </script>
 

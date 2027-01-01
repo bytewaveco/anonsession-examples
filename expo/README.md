@@ -28,7 +28,9 @@ Guest drafts that work before sign-up on iOS, Android and the web, built with Ex
 
 ## Use your auth provider
 
-Replace `getSignedInAccount()` in `src/lib/auth.ts` with your provider's verified session (Clerk, Auth0, WorkOS or Supabase), and `src/lib/store.ts` with your database. The API routes stay the same. Your provider's SDK also keeps the user signed in between launches, which this demo does not.
+Replace `getSignedInAccount()` in `src/lib/auth.ts` with your provider's verified session (Clerk, Auth0, WorkOS or Supabase), and `src/lib/store.ts` with your database. The API routes stay the same.
+
+In `src/app/index.tsx`, replace the demo sign-in and sign-out with your provider's, and send its token from `authHeaders()` instead of `Demo <name>`. Your provider's SDK also keeps the user signed in between launches, which this demo does not.
 
 ## Links
 

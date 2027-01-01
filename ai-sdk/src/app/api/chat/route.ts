@@ -9,21 +9,22 @@ import {
 } from "ai";
 import { getAnonServer } from "@/lib/anon";
 import { getSignedInAccount } from "@/lib/auth";
-import { addMessage, countUserMessages, createChat, getChat } from "@/lib/store";
+import { addMessage, addReply, countUserMessages, createChat, getChat } from "@/lib/store";
 
 const MODEL = "anthropic/claude-sonnet-5.6";
 const GUEST_MESSAGE_LIMIT = 5;
 
 export async function POST(request: Request) {
-  const actor = await getAnonServer().resolve(request, await getSignedInAccount());
-  if (!actor) return new Response("Unauthorized", { status: 401 });
-
   // Accept only the new text. The server owns the rest of the conversation.
   const body = (await request.json().catch(() => null)) as { id?: unknown; text?: unknown } | null;
   const text = typeof body?.text === "string" ? body.text.trim() : "";
   if (typeof body?.id !== "string" || !/^[\w-]{8,64}$/.test(body.id) || !text || text.length > 4000) {
     return new Response("Send a chat id and up to 4,000 characters of text", { status: 400 });
   }
+
+  // Find the owner after reading the body, so a claim can't finish in between.
+  const actor = await getAnonServer().resolve(request, await getSignedInAccount());
+  if (!actor) return new Response("Unauthorized", { status: 401 });
 
   const existing = getChat(body.id);
   if (existing && existing.ownerId !== actor.principalId) {
@@ -55,7 +56,7 @@ export async function POST(request: Request) {
       onEnd: ({ responseMessage }) => {
         // A failed request ends with an empty reply. Don't save it.
         if (responseMessage.parts.some((part) => part.type === "text" && part.text)) {
-          addMessage(chat.id, responseMessage);
+          addReply(chat.id, message.id, responseMessage);
         }
       },
     }),

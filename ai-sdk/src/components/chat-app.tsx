@@ -23,6 +23,11 @@ async function load(signedIn: boolean): Promise<Loaded> {
   return response.json();
 }
 
+async function endDemoSession() {
+  const response = await fetch("/api/demo-auth", { method: "DELETE" });
+  if (!response.ok) throw new Error("Could not sign out. Try again.");
+}
+
 export function ChatApp() {
   const [data, setData] = useState<Loaded>();
   const [chatId, setChatId] = useState("");
@@ -40,6 +45,16 @@ export function ChatApp() {
       setError(cause instanceof Error ? cause.message : "Something went wrong");
     } finally {
       setBusy(false);
+    }
+  }
+
+  // After signing in or out, don't keep showing the previous owner if loading fails.
+  async function switchTo(signedIn: boolean) {
+    try {
+      setData(await load(signedIn));
+    } catch (cause) {
+      setData(undefined);
+      throw cause;
     }
   }
 
@@ -64,22 +79,22 @@ export function ChatApp() {
       if (!response.ok) throw new Error(result.error);
       const claim = await claimGuestSession().catch(async (cause) => {
         // Stay a guest, so signing in again retries the claim.
-        await fetch("/api/demo-auth", { method: "DELETE" });
+        await endDemoSession();
         throw cause;
       });
-      setData(await load(true));
+      await switchTo(true);
       setNote(claim ? `Guest ${claim.outcome}` : "");
     });
   }
 
   function signOut() {
     void run(async () => {
-      await fetch("/api/demo-auth", { method: "DELETE" });
-      // The client stops after a claim. Reset it to start a new guest.
-      await getGuestClient().reset();
-      setData(await load(false));
+      await endDemoSession();
+      // The client stops after a claim, so start a new guest. Keep one that wasn't claimed.
+      if (getGuestClient().isClaimed()) await getGuestClient().reset();
+      await switchTo(false);
       setChatId(crypto.randomUUID());
-      setNote("Signed out. This is a new guest.");
+      setNote("");
     });
   }
 
@@ -124,7 +139,13 @@ export function ChatApp() {
         initialMessages={chats.find((chat) => chat.id === chatId)?.messages ?? []}
         disabled={busy}
         getHeaders={() => authHeaders(Boolean(account))}
-        onSaved={() => run(async () => setData(await load(Boolean(account))))}
+        onSaved={() =>
+          run(async () => {
+            const loaded = await load(Boolean(account));
+            // Skip a reply that ends after the user signed in or out.
+            setData((now) => (now?.account?.userId === account?.userId ? loaded : now));
+          })
+        }
       />
 
       {account ? (

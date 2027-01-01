@@ -54,7 +54,7 @@ const account = getSignedInAccount(Astro.cookies);
     return { Authorization: "Bearer " + (await getGuestClient().getAccessToken()) };
   }
 
-  async function refresh(status: string) {
+  async function refresh() {
     const response = await fetch("/api/drafts", { headers: await authHeaders() });
     if (!response.ok) throw new Error(`Could not load drafts (${response.status})`);
     const { actor, drafts } = (await response.json()) as { actor: Actor; drafts: Draft[] };
@@ -66,9 +66,21 @@ const account = getSignedInAccount(Astro.cookies);
         return item;
       }),
     );
+  }
+
+  async function endDemoSession() {
+    const response = await fetch("/api/demo-auth", { method: "DELETE" });
+    if (!response.ok) throw new Error("Could not sign out. Try again.");
+  }
+
+  // Hide the previous owner's drafts, even if loading the next ones fails.
+  function switchTo(next: string | undefined, note = "") {
+    user = next;
     find("sign-in").hidden = Boolean(user);
     find("sign-out").hidden = !user;
-    find("status").textContent = status;
+    find("status").textContent = (user ? `Signed in as ${user}` : "Browsing as a guest") + note;
+    find("owner").textContent = "…";
+    find("drafts").replaceChildren();
   }
 
   function setBusy(busy: boolean) {
@@ -87,22 +99,19 @@ const account = getSignedInAccount(Astro.cookies);
     }
   }
 
-  function currentStatus() {
-    return user ? `Signed in as ${user}` : "Browsing as a guest";
-  }
-
   find("save").addEventListener("submit", (event) => {
     event.preventDefault();
     void run(async () => {
-      const title = find<HTMLInputElement>("title");
+      const input = find<HTMLInputElement>("title");
+      const title = input.value;
       const response = await fetch("/api/drafts", {
         method: "POST",
         headers: { ...(await authHeaders()), "Content-Type": "application/json" },
-        body: JSON.stringify({ title: title.value }),
+        body: JSON.stringify({ title }),
       });
       if (!response.ok) throw new Error("Could not save the draft");
-      title.value = "";
-      await refresh(currentStatus());
+      if (input.value === title) input.value = "";
+      await refresh();
     });
   });
 
@@ -118,25 +127,26 @@ const account = getSignedInAccount(Astro.cookies);
       if (!response.ok) throw new Error(result.error);
       const claim = await claimGuestSession().catch(async (cause) => {
         // Stay a guest, so signing in again retries the claim.
-        await fetch("/api/demo-auth", { method: "DELETE" });
+        await endDemoSession();
         throw cause;
       });
-      user = result.account.userId;
-      await refresh(currentStatus() + (claim ? ` (guest ${claim.outcome})` : ""));
+      switchTo(result.account.userId, claim ? ` (guest ${claim.outcome})` : "");
+      await refresh();
     });
   });
 
   find("sign-out").addEventListener("click", () => {
     void run(async () => {
-      await fetch("/api/demo-auth", { method: "DELETE" });
-      // The client stops after a claim. Reset it to start a new guest.
-      await getGuestClient().reset();
-      user = undefined;
-      await refresh("Signed out. This is a new guest.");
+      await endDemoSession();
+      // The client stops after a claim, so start a new guest. Keep one that wasn't claimed.
+      if (getGuestClient().isClaimed()) await getGuestClient().reset();
+      switchTo(undefined);
+      await refresh();
     });
   });
 
-  void run(() => refresh(currentStatus()));
+  switchTo(user);
+  void run(refresh);
 </script>
 
 <style>

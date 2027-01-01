@@ -30,7 +30,7 @@ export const guest = createAnonSessionClient({
 export async function claimGuestSession(
   accountHeaders: Record<string, string>,
 ): Promise<{ outcome: string } | null> {
-  if (!(await storage.getItem(STORAGE_KEY))) return null;
+  if (!guest.getPrincipalId() && !(await storage.getItem(STORAGE_KEY))) return null;
   const handoff = await guest.startHandoff();
   for (let attempt = 0; attempt < 3; attempt++) {
     // Retry with the same code so an interrupted merge can finish.

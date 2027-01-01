@@ -16,8 +16,8 @@ export function getGuestClient(): AnonSessionClient {
 
 /** Links the stored guest to the signed-in account. Returns null when there is no guest. */
 export async function claimGuestSession(): Promise<{ outcome: string } | null> {
-  if (!localStorage.getItem(STORAGE_KEY)) return null;
   const guest = getGuestClient();
+  if (!guest.getPrincipalId() && !localStorage.getItem(STORAGE_KEY)) return null;
   const handoff = await guest.startHandoff();
   for (let attempt = 0; attempt < 3; attempt++) {
     // Retry with the same code so an interrupted merge can finish.

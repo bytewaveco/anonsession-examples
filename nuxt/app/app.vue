@@ -87,8 +87,8 @@ async function onSignOut() {
   error.value = "";
   await $fetch("/api/demo-auth", { method: "DELETE" });
   account.value = null;
-  // The client stops after a claim. Reset it to start a new guest.
-  await getClient().reset();
+  // The client stops after a claim, so start a new guest. Keep one that wasn't claimed.
+  if (getClient().isClaimed()) await getClient().reset();
   await getClient().ensureSession();
   await refresh(false);
   status.value = "Signed out — started a fresh guest session";

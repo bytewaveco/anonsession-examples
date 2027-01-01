@@ -40,6 +40,14 @@ export default function HomeScreen() {
     }
   }
 
+  // Hide the previous owner's drafts, even if loading the next ones fails.
+  function switchTo(nextUser: string | null, note = "") {
+    setUser(nextUser);
+    setActor(undefined);
+    setDrafts([]);
+    setStatus((nextUser ? `Signed in as ${nextUser}` : "Browsing as a guest") + note);
+  }
+
   async function refresh(nextUser: string | null) {
     const response = await fetch("/api/drafts", { headers: await authHeaders(nextUser) });
     if (!response.ok) throw new Error(`Could not load drafts (${response.status})`);
@@ -63,7 +71,7 @@ export default function HomeScreen() {
         body: JSON.stringify({ title }),
       });
       if (!response.ok) throw new Error("Could not save the draft");
-      setTitle("");
+      setTitle((current) => (current === title ? "" : current));
       await refresh(user);
     });
 
@@ -74,18 +82,16 @@ export default function HomeScreen() {
         throw new Error("Enter a name with 2-64 letters, digits, _ or -");
       }
       const claim = await claimGuestSession(await authHeaders(name));
-      setUser(name);
+      switchTo(name, claim ? ` (guest ${claim.outcome})` : "");
       await refresh(name);
-      setStatus(`Signed in as ${name}` + (claim ? ` (guest ${claim.outcome})` : ""));
     });
 
   const signOut = () =>
     run(async () => {
-      // The client stops after a claim. Reset it to start a new guest.
-      await guest.reset();
-      setUser(null);
+      // The client stops after a claim, so start a new guest. Keep one that wasn't claimed.
+      if (guest.isClaimed()) await guest.reset();
+      switchTo(null);
       await refresh(null);
-      setStatus("Signed out. This is a new guest.");
     });
 
   return (

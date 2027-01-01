@@ -148,8 +148,8 @@ async def home() -> str:
       account = null;
       $("#authForm").hidden = false;
       $("#signOut").hidden = true;
-      // The client stops after a claim. Reset it to start a new guest.
-      await guest.reset();
+      // The client stops after a claim, so start a new guest. Keep one that wasn't claimed.
+      if (guest.isClaimed()) await guest.reset();
       await guest.ensureSession();
       await refresh();
       $("#status").textContent = "Signed out — started a fresh guest session";

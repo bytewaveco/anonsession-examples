@@ -4,7 +4,7 @@ import type { Chat } from "./types";
 // In-memory store for quick local runs. Use a database in production:
 //   UPDATE chats SET owner_id = $to WHERE owner_id = $from;
 const globalStore = globalThis as typeof globalThis & { __anonChats?: Map<string, Chat> };
-const chats = (globalStore.__anonChats ??= new Map());
+const chats: Map<string, Chat> = (globalStore.__anonChats ??= new Map());
 
 export function getChat(id: string): Chat | undefined {
   return chats.get(id);
@@ -21,9 +21,14 @@ export function createChat(id: string, ownerId: string): Chat {
 }
 
 // Saves by chat ID, so a reply that finishes after a claim stays with the new owner.
-// Appends, so two replies at once can't erase each other.
 export function addMessage(id: string, message: UIMessage): void {
   chats.get(id)?.messages.push(message);
+}
+
+// Puts a reply under its question, so two replies at once stay in order.
+export function addReply(id: string, questionId: string, reply: UIMessage): void {
+  const messages = chats.get(id)?.messages;
+  messages?.splice(messages.findIndex((message) => message.id === questionId) + 1, 0, reply);
 }
 
 export function countUserMessages(ownerId: string): number {
